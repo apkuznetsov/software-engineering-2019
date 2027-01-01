@@ -95,3 +95,18 @@ p.refused { color: var(--bad); margin: 0; }
 }
 #blazor-error-ui .reload { color: var(--bad); }
 #blazor-error-ui .dismiss { cursor: pointer; float: right; }
+
+table.grid td { position: relative; }
+table.grid .icon, table.grid .icon svg { display: block; width: 26px; height: 26px; }
+table.grid .vehicle { position: absolute; left: 1px; top: 9px; width: 24px; height: 16px; }
+table.grid .vehicle svg { width: 24px; height: 16px; }
+table.grid tr.highway td { border-top: 2px solid var(--road); }
+.legend .icon, .legend .icon svg { width: 20px; height: 20px; display: inline-block; vertical-align: middle; }
+.legend li { list-style: none; }
+.clock { color: var(--muted); font-variant-numeric: tabular-nums; }
+.stats { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; font-size: 13px; color: var(--muted); }
+.stats span { border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; background: #fff; }
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table td { padding: 4px 8px; border-bottom: 1px solid var(--line); color: var(--muted); }
+ul.log { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+.masthead nav a.on { color: var(--ink); font-weight: 600; }

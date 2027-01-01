@@ -27,13 +27,18 @@ is named in the notes rather than left for the reader to discover.
 ## Live demo
 
 [Gas station topology workshop](https://apkuznetsov.github.io/software-engineering-2019/) —
-`GasStation.Core` running in the browser: paint a station, read which rule refuses it, and draw the
-numbers a seed produces. It demonstrates the domain; it does not host the product. No car moves there,
-the 2019 interface is not part of it, and the four sample stations are embedded from
-[`data/topologies/`](data/topologies) rather than copied. The source is
-[`src/GasStation.Demo`](src/GasStation.Demo), published by
+`GasStation.Core` running in the browser, on two pages. **Layout**: paint a station cell by cell and
+read which rule refuses it. **Run**: vehicles come along the highway below the grid, drive in, take a
+free pump, buy litres at the rate that pump declares, pay at the cash counter and leave; a tanker is
+called when a tank falls to its 15 % mark and a collection car when the counter passes 90 %. It
+demonstrates the domain and does not host the product: the 2019 desktop interface is not part of it, and
+the four sample stations are embedded from [`data/topologies/`](data/topologies) rather than copied. The
+source is [`src/GasStation.Demo`](src/GasStation.Demo) over
+[`StationRun`](src/GasStation.Core/Modeling/StationRun.cs) and
+[`GridRoute`](src/GasStation.Core/Topology/GridRoute.cs), published by
 [`deploy-pages.yml`](.github/workflows/deploy-pages.yml), asserted by
-[`tests/GasStation.Demo.Tests`](tests/GasStation.Demo.Tests).
+[`tests/GasStation.Demo.Tests`](tests/GasStation.Demo.Tests). Opening the run page with `?autoplay=1`
+starts the clock on its own; without it the run waits for the play button.
 
 ## Run in 3 commands
 
@@ -155,17 +160,19 @@ file the layer opens comes from `Data:Path` in [`appsettings.json`](appsettings.
 
 ## What is checked in
 
-73 tests: 55 in [`tests/GasStation.Tests/`](tests/GasStation.Tests) (topology correctness rules, one
+96 tests: 71 in [`tests/GasStation.Tests/`](tests/GasStation.Tests) (topology correctness rules, one
 problem per check; the JSON document and its refusals; the bounds of each distribution law;
 reproducibility of a seeded run; the services against a temporary SQLite file; and the command-line front
 end run with arguments) and 8 in [`tests/ItsGis.Geometry.Tests/`](tests/ItsGis.Geometry.Tests) (the four
-extreme points of a sign figure: north, south, east and west) and 10 in
-[`tests/GasStation.Demo.Tests/`](tests/GasStation.Demo.Tests) (the workshop page: grid bounds, brush
-codes, refusal messages, the four embedded samples and the seeded nine).
+extreme points of a sign figure: north, south, east and west) and 17 in
+[`tests/GasStation.Demo.Tests/`](tests/GasStation.Demo.Tests) (both workshop pages: grid bounds, brush
+codes, refusal messages, the four embedded samples, the seeded nine, and the run driven through its step
+button instead of a wall clock).
 
 The workshop is tested as a component: [`tests/GasStation.Demo.Tests`](tests/GasStation.Demo.Tests)
-renders the page with bunit against the real domain assembly, so loading an embedded sample, reading a
-refusal and drawing nine values are gated by `dotnet test`. The renderer is a desktop one, not a
+renders each page with bunit against the real domain assembly, so loading an embedded sample, reading a
+refusal, drawing nine values and stepping a run are gated by `dotnet test`. The run page exposes a step
+entry point for exactly that reason: a browser clock cannot be driven from a test. The renderer is a desktop one, not a
 browser; the published page is additionally checked on the Pages URL before the deployment counts.
 
 [`ci.yml`](.github/workflows/ci.yml) runs restore, build, test, the repository checks, and the
@@ -225,6 +232,9 @@ Every line is read from a build file, not from memory.
 | System.Resources.Extensions | 10.0.16 | `src/GasStation.App/GasStationMs.App.csproj` |
 | xUnit | 2.9.3, runner 4.0.2, test SDK 18.13.0 | `tests/*/*.csproj` |
 | bunit | 2.16.3 | `tests/GasStation.Demo.Tests/GasStation.Demo.Tests.csproj` |
+
+The .NET line is 10.0.x on purpose: 11.0.x is on NuGet and is the short-term-support channel, and the
+next long-term-support release arrives with .NET 12.
 | Blazor WebAssembly | 10.0.16 | `src/GasStation.Demo/GasStation.Demo.csproj` |
 | dotnet-ef tool | 10.0.16 | `.config/dotnet-tools.json` |
 
@@ -233,6 +243,14 @@ Every line is read from a build file, not from memory.
 [`docs/README.md`](docs/README.md) indexes the three per-product notes; they say what each folder holds,
 what it is missing, and which numbers the domain refuses to accept.
 
+## Artwork
+
+The 2019 interface took its pictograms from an icon site, and that licence is not ours to redistribute.
+[`scripts/make-icons.py`](scripts/make-icons.py) replaces the pictures the application actually loads,
+one by one; the glyphs of the browser workshop are drawn here as inline SVG and belong to this
+repository. The boundary between code and archived artwork is stated in
+[`NOTICE`](NOTICE).
+
 ## License
 
-Apache-2.0 — see [`LICENSE`](LICENSE).
+Apache-2.0 — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).

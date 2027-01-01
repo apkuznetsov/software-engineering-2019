@@ -28,12 +28,18 @@ SCADA-среде (2021).
 ## Живое демо
 
 [Мастер сетки АЗС](https://apkuznetsov.github.io/software-engineering-2019/) — `GasStation.Core`
-прямо в браузере: расставьте станцию, прочитайте, какое правило её отвергает, и получите числа одного
-сида. Демонстрирует домен, а не продукт: машины там не ездят, интерфейс 2019 года в демо не входит, а
-четыре образца топологий вшиты в сборку из `data/topologies/`, а не скопированы. Исходники —
-[`src/GasStation.Demo`](src/GasStation.Demo), публикация —
+прямо в браузере, на двух страницах. **Сетка**: расставляйте элементы и читайте, какое правило
+отвергает станцию. **Прогон**: машины выходят на шоссе под сеткой, въезжают через въезд, берут свободную
+колонку, наливают литры со скоростью, которую колонка и объявляет, платят на кассе и уезжают обратно на
+шоссе; дозаправщик вызывается, когда бак падает до 15 %, инкассация — когда касса переходит за 90 %.
+Демо показывает домен и не заменяет продукт: интерфейс 2019 года в него не входит, а четыре образца
+топологий вшиты в сборку из `data/topologies/`, а не скопированы. Исходники —
+[`src/GasStation.Demo`](src/GasStation.Demo) поверх
+[`StationRun`](src/GasStation.Core/Modeling/StationRun.cs) и
+[`GridRoute`](src/GasStation.Core/Topology/GridRoute.cs), публикация —
 [`deploy-pages.yml`](.github/workflows/deploy-pages.yml), проверки —
-[`tests/GasStation.Demo.Tests`](tests/GasStation.Demo.Tests).
+[`tests/GasStation.Demo.Tests`](tests/GasStation.Demo.Tests). Если открыть страницу прогона с
+`?autoplay=1`, часы стартуют сами; без него прогон ждёт кнопку «play».
 
 ## Запуск в 3 команды
 
@@ -157,13 +163,14 @@ dotnet ef database update --project src/GasStation.Data
 
 ## Что проверяется
 
-73 теста: 55 в [`tests/GasStation.Tests/`](tests/GasStation.Tests) (правила корректности топологии — по
+96 тестов: 71 в [`tests/GasStation.Tests/`](tests/GasStation.Tests) (правила корректности топологии — по
 одному нарушению на проверку, JSON-документ и отказы при его разборе, границы каждого закона
 распределения, воспроизводимость запуска с заданным сидом, сервисы против временного файла SQLite и
 командная строка, запущенная с аргументами) и 8 в [`tests/ItsGis.Geometry.Tests/`](tests/ItsGis.Geometry.Tests)
-(крайние точки фигуры знака: север, юг, восток, запад) и 10 в
-[`tests/GasStation.Demo.Tests/`](tests/GasStation.Demo.Tests) (страница мастера: границы сетки, коды
-кистей, тексты отказов, четыре встроенных образца и девять значений от сида).
+(крайние точки фигуры знака: север, юг, восток, запад) и 17 в
+[`tests/GasStation.Demo.Tests/`](tests/GasStation.Demo.Tests) (обе страницы мастера: границы сетки, коды
+кистей, тексты отказов, четыре встроенных образца, девять значений от сида и прогон, который ведут
+кнопкой шага, а не стенными часами).
 
 Мастер проверяется как компонент: [`tests/GasStation.Demo.Tests`](tests/GasStation.Demo.Tests)
 рендерит страницу через bunit поверх настоящего доменного сборника. Рендерер настольный, не браузерный;
@@ -226,6 +233,9 @@ dotnet ef database update --project src/GasStation.Data
 | System.Resources.Extensions | 10.0.16 | `src/GasStation.App/GasStationMs.App.csproj` |
 | xUnit | 2.9.3, runner 4.0.2, тестовый SDK 18.13.0 | `tests/*/*.csproj` |
 | bunit | 2.16.3 | `tests/GasStation.Demo.Tests/GasStation.Demo.Tests.csproj` |
+
+Линейка .NET выбрана осознанно: 10.0.x — LTS, тогда как 11.0.x на NuGet это короткий цикл поддержки, а
+следующий LTS придёт с .NET 12.
 | Blazor WebAssembly | 10.0.16 | `src/GasStation.Demo/GasStation.Demo.csproj` |
 | Инструмент dotnet-ef | 10.0.16 | `.config/dotnet-tools.json` |
 
@@ -234,6 +244,13 @@ dotnet ef database update --project src/GasStation.Data
 [`docs/README.md`](docs/README.md) — указатель трёх заметок о продуктах: что лежит в каждой папке, чего
 в ней нет и какие числа домен не принимает.
 
+## Графика
+
+Интерфейс 2019 года брал пиктограммы с иконочного сайта, и эта лицензия не наша для перераспространения.
+[`scripts/make-icons.py`](scripts/make-icons.py) заменяет те картинки, которые приложение действительно
+грузит, по одной; значки браузерного мастера нарисованы здесь как inline-SVG и принадлежат этому
+репозиторию. Граница между кодом и архивной графикой описана в [`NOTICE`](NOTICE).
+
 ## Лицензия
 
-Apache-2.0 — см. [`LICENSE`](LICENSE).
+Apache-2.0 — см. [`LICENSE`](LICENSE) и [`NOTICE`](NOTICE).

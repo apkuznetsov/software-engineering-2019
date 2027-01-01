@@ -18,7 +18,7 @@ clone, so nothing in your checkout changes.
 | `dotnet tool restore` | the migration tool comes from the repository, not from a machine |
 | `dotnet restore` into an empty cache | every package is public and resolvable from scratch |
 | `dotnet build -c Release` | the whole solution compiles, including the `net10.0-windows` project |
-| `dotnet test -c Release` | 73 tests pass: topology rules, JSON storage, distribution laws, seeded reproducibility, the services against a real SQLite file, the geometry library, and the command-line front end run with arguments, and the workshop page rendered against the domain |
+| `dotnet test -c Release` | 96 tests pass: topology rules, JSON storage, distribution laws, seeded reproducibility, the services against a real SQLite file, the geometry library, and the command-line front end run with arguments, the layout page and the run page rendered against the domain |
 | `dotnet ef database update` | a database is created from the migrations alone, and the fuel catalogue and the preset car arrive with it |
 | `info`, `validate`, `selftest` | the command-line front end reads the samples, agrees they are correct, and repeats its own output for one seed |
 | `emit-samples` then `cmp` | regenerating the four sample stations reproduces the committed files byte for byte |

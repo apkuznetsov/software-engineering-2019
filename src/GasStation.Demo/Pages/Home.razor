@@ -16,9 +16,9 @@
 
 <p class="lede">
     This page runs <code>GasStation.Core</code> in the browser: the grid, the elements, the bounds and
-    the correctness rules are the same objects the command line and the tests use. It is not the 2019
-    desktop interface, and nothing is simulated here — no car moves, no fuel is pumped. What is real is
-    the answer to one question: is this station a correct topology, and if not, which rule it breaks.
+    the correctness rules are the same objects the command line and the tests use. It is the layout
+    half of the workshop; <a href="run">the run half</a> is where cars arrive, refuel and pay. What this
+    page answers is one question: is this station a correct topology, and if not, which rule it breaks.
 </p>
 
 <section class="panel">
@@ -92,7 +92,7 @@
                     @for (var x = 0; x < _cols; x++)
                     {
                         var col = x;
-                        <td data-role="cell" class="@CellClass(col, row)" title="@CellTitle(col, row)" @onclick="() => Place(col, row)"></td>
+                        <td data-role="cell" class="@CellClass(col, row)" title="@CellTitle(col, row)" @onclick="() => Place(col, row)"><StationIcons Code="@CellCode(col, row)" /></td>
                     }
                 </tr>
             }
@@ -160,9 +160,7 @@
         "blank", "road", "serviceArea", "entry", "exit", "fuelDispenser", "fuelTank", "cashCounter",
     };
 
-    private static readonly string Prefix = "sample.";
-
-    private string[] _sampleNames = Array.Empty<string>();
+    private readonly List<string> _sampleNames = Samples.Names();
     private string _selected = "road";
     private string _activeSample;
     private IGasStationElement[,] _cells;
@@ -177,26 +175,10 @@
 
     protected override void OnInitialized()
     {
-        _sampleNames = SampleNames();
         NewGrid();
     }
 
     private static string ClassIf(string name, bool condition) => condition ? name : string.Empty;
-
-    private static string[] SampleNames()
-    {
-        var names = new List<string>();
-        foreach (var full in typeof(Program).Assembly.GetManifestResourceNames())
-        {
-            if (full.StartsWith(Prefix, StringComparison.Ordinal) && full.EndsWith(".json", StringComparison.Ordinal))
-            {
-                names.Add(full.Substring(Prefix.Length, full.Length - Prefix.Length - ".json".Length));
-            }
-        }
-
-        names.Sort(StringComparer.Ordinal);
-        return names.ToArray();
-    }
 
     private static IGasStationElement NewElement(string code)
     {
@@ -245,14 +227,7 @@
 
     private void LoadSample(string name)
     {
-        var text = ReadResource(Prefix + name + ".json");
-        if (text == null)
-        {
-            _error = "the sample " + name + " is not in the assembly";
-            return;
-        }
-
-        var loaded = TopologySaverAndLoader.LoadFromJson(text, name + TopologySaverAndLoader.DotExt);
+        var loaded = Samples.Load(name);
 
         _cols = loaded.ColsCount;
         _rows = loaded.RowsCount;
@@ -271,21 +246,6 @@
 
         _activeSample = name;
         Rebuild();
-    }
-
-    private static string ReadResource(string name)
-    {
-        var stream = typeof(Program).Assembly.GetManifestResourceStream(name);
-        if (stream == null)
-        {
-            return null;
-        }
-
-        using (stream)
-        using (var reader = new StreamReader(stream))
-        {
-            return reader.ReadToEnd();
-        }
     }
 
     private void NewGrid()
@@ -386,6 +346,11 @@
         }
 
         return values;
+    }
+
+    private string CellCode(int col, int row)
+    {
+        return CodeFor(_cells[row, col]);
     }
 
     private string CellClass(int col, int row)

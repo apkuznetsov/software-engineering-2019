@@ -1,0 +1,21 @@
+Gas station, ITS.GIS sign plugin and boiler panels (software-engineering-2019)
+Copyright 2019-2027 Andrey Kuznetsov
+
+This repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Boundaries a reader should know:
+
+- The source code, the documents under docs/, the diagrams index and the browser workshop, including
+  its inline SVG glyphs, are covered by the Apache-2.0 licence above.
+- The 18 design images under itsgis-plugin-2020/diagrams/ are scans of the 2020 coursework design
+  document. They are kept as a record of how that work was planned.
+- The interface pictures under src/GasStation.App/Resources/ came from an icon site in 2019. That
+  licence is not ours to redistribute, and the origin of each file is not documented; the script
+  scripts/make-icons.py replaces the ones the application loads, one by one, with artwork drawn for
+  this repository. Until a file has been replaced, treat it as archived course UI art rather than as
+  freely licensed material.
+- The explanatory notes of the original coursework are not published here, because they name people
+  who are not parties to this repository. The notes under docs/ retell them from the code, the
+  specification and the diagrams.
+- The 2019 animated captures, screenshots, binary topology files and database file are attached to the
+  release legacy-media-2019-2022 and are not part of the source tree.

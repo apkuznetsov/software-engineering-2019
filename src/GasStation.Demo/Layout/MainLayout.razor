@@ -1,9 +1,19 @@
 @inherits LayoutComponentBase
 
+@inject NavigationManager Navigation
+
+@code {
+    private string Page => Navigation.ToBaseRelativePath(Navigation.Uri);
+
+    private static string ClassIf(string name, bool condition) => condition ? name : string.Empty;
+}
+
 <main class="page">
     <header class="masthead">
         <span class="title">Gas station topology workshop</span>
         <nav>
+            <a class="@ClassIf("on", Page == "station")" href="./">layout</a>
+            <a class="@ClassIf("on", Page == "run")" href="run">run</a>
             <a href="https://github.com/apkuznetsov/software-engineering-2019">repository</a>
             <a href="https://github.com/apkuznetsov/software-engineering-2019/releases/tag/legacy-media-2019-2022">2019 media</a>
         </nav>
