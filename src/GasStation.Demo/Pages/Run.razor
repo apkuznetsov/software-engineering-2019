@@ -1,0 +1,472 @@
+@using System.Globalization
+@using System.Threading
+@using GasStation.Core.DistributionLaws
+@using GasStation.Core.Model
+@using GasStation.Core.Modeling
+@using GasStation.Core.Models
+@using GasStation.Core.TemplateElements
+@using GasStation.Core.Topology
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<PageTitle>Gas station run</PageTitle>
+
+<h1>The station at work</h1>
+
+<p class="lede">
+    Vehicles come along the highway below the grid, drive in through the entry, take a free pump over
+    the ground the validator calls drivable, buy litres at the rate that pump declares, pay at the cash
+    counter and drive back out to the highway. A tanker is called when a tank falls to its 15 % mark, a
+    collection car when the counter passes 90 % of its limit. The run is the same domain assembly the
+    command line and the tests use, on its own copy of the station: nothing here is faked for the page.
+</p>
+
+<section class="panel">
+    <h2>Station and flow</h2>
+    <div class="buttons">
+        @foreach (var name in _sampleNames)
+        {
+            <button data-role="station" class="@ClassIf("on", _sample == name)" @onclick="() => Choose(name)">@name</button>
+        }
+    </div>
+    <div class="controls">
+        <label>arrival law
+            <select data-role="law" value="@_law" @onchange="OnLaw">
+                @foreach (var law in LawNames)
+                {
+                    <option value="@law.Key">@law.Value</option>
+                }
+            </select>
+        </label>
+        <label>chance to stop
+            <select data-role="chance" value="@_chanceText" @onchange="OnChance">
+                <option value="0.3">30 %</option>
+                <option value="0.6">60 %</option>
+                <option value="0.9">90 %</option>
+            </select>
+        </label>
+        <label>seed
+            <input data-role="seed" type="number" min="0" step="1" value="@_seed" @onchange="OnSeed" />
+        </label>
+        <button data-role="restart" @onclick="Restart">restart the run</button>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Run</h2>
+    <div class="controls">
+        <button data-role="step" @onclick="StepOnce">one second</button>
+        <button data-role="step10" @onclick="StepTen">ten seconds</button>
+        <button data-role="play" class="@ClassIf("on", _running)" @onclick="Toggle">@(_running ? "pause" : "play")</button>
+        <label>speed
+            <select data-role="speed" value="@_ticksPerSecond" @onchange="OnSpeed">
+                <option value="2">slow, 2 s/s</option>
+                <option value="4">4 s/s</option>
+                <option value="10">10 s/s</option>
+                <option value="25">fast, 25 s/s</option>
+            </select>
+        </label>
+        <span class="clock" data-role="clock">t = @_run.Seconds s</span>
+    </div>
+
+    <table data-role="grid" class="grid">
+        <tbody>
+            @for (var y = 0; y < _topology.RowsCount; y++)
+            {
+                var row = y;
+                <tr>
+                    @for (var x = 0; x < _topology.ColsCount; x++)
+                    {
+                        var col = x;
+                        <td data-role="cell" class="@CellClass(col, row)" title="@CellTitle(col, row)">
+                            <StationIcons Code="@ElementCode(col, row)" />
+                            @if (VehicleAt(col, row) != null)
+                            {
+                                <span class="vehicle"><StationIcons Code="@VehicleIcon(VehicleAt(col, row))" /></span>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+            <tr class="highway">
+                @for (var x = 0; x < _topology.ColsCount; x++)
+                {
+                    var col = x;
+                    <td data-role="road" class="road @ClassIf("occupied", VehicleAt(col, _topology.RowsCount) != null)"
+                        title="@HighwayTitle(col)">
+                        <StationIcons Code="road" />
+                        @if (VehicleAt(col, _topology.RowsCount) != null)
+                        {
+                            <span class="vehicle"><StationIcons Code="@VehicleIcon(VehicleAt(col, _topology.RowsCount))" /></span>
+                        }
+                    </td>
+                }
+            </tr>
+        </tbody>
+    </table>
+    <p class="hint">The bottom row is the highway the 2019 specification placed next to the station: cars
+        appear there and leave there, they are never born on the entry cell.</p>
+
+    <div class="stats" data-role="stats">
+        <span>entered @_run.Stats.Entered</span>
+        <span>passed through @_run.Stats.PassedThrough</span>
+        <span>refuelled @_run.Stats.Refuelled</span>
+        <span>waiting @_run.Stats.WaitingForAPump</span>
+        <span>litres @_run.Stats.LitresSold</span>
+        <span>roubles @_run.Stats.RublesSold</span>
+        <span>tanker @_run.Stats.TankerVisits</span>
+        <span>collection @_run.Stats.CollectorVisits</span>
+    </div>
+
+    <ul class="legend">
+        <li><StationIcons Code="car" /> car</li>
+        <li><StationIcons Code="truck" /> truck</li>
+        <li><StationIcons Code="tanker" /> tanker</li>
+        <li><StationIcons Code="collector" /> collection car</li>
+    </ul>
+</section>
+
+<section class="panel">
+    <h2>Levels the run reads</h2>
+    <table class="table">
+        <tbody>
+            @foreach (var tank in _run.Tanks)
+            {
+                <tr>
+                    <td>tank @Position(tank)</td>
+                    <td>@(tank.Fuel == null ? "no fuel" : tank.Fuel.Name.Trim())</td>
+                    <td data-role="tank-level">@tank.OccupiedVolume of @tank.Volume l</td>
+                    <td>below @tank.CriticalVolume l the tanker is called</td>
+                </tr>
+            }
+            <tr>
+                <td>cash counter</td>
+                <td colspan="3" data-role="cash">@Cash() of @CashCounter.MaxCashInRubles roubles</td>
+            </tr>
+            @foreach (var pump in _run.Pumps)
+            {
+                <tr>
+                    <td>pump</td>
+                    <td colspan="3">@pump.FuelFeedRateInLitersPerMinute litres per minute</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p class="hint">The litres each vehicle buys arrive as fractions: a pump rated 25 l/min gives
+        25/60 l per second, which the run accumulates instead of rounding up, so the declared rate stays
+        true. One second of the run moves a vehicle one cell; the 2019 interface moved pictures three or
+        four cells per second of its own clock, so this scale is slower on purpose, to be watched.</p>
+</section>
+
+<section class="panel">
+    <h2>Last events</h2>
+    <ul class="log" data-role="log">
+        @foreach (var line in LastLines())
+        {
+            <li>@line</li>
+        }
+    </ul>
+</section>
+
+@code {
+    private static readonly Dictionary<string, string> LawNames = new Dictionary<string, string>
+    {
+        ["determined2"] = "every 2 s (determined)",
+        ["determined5"] = "every 5 s (determined)",
+        ["uniform"] = "uniform, 2 to 10 s",
+        ["normal"] = "normal, mean 3 s, variance 1",
+        ["exponential"] = "exponential, lambda 0.5",
+    };
+
+    private readonly List<string> _sampleNames = Samples.Names();
+    private string _sample = "medium";
+    private string _law = "uniform";
+    private string _chanceText = "0.6";
+    private double Chance => double.Parse(_chanceText, CultureInfo.InvariantCulture);
+    private int _seed = 42;
+    private int _ticksPerSecond = 10;
+    private bool _running;
+    private bool _disposed;
+    private CancellationTokenSource _cancel;
+    private IRandomSource _lawSource;
+    private GasStation.Core.Topology.Topology _topology;
+    private StationRun _run;
+    private Dictionary<long, Vehicle> _byCell = new Dictionary<long, Vehicle>();
+
+    protected override void OnInitialized()
+    {
+        if (_sampleNames.Count > 0 && !_sampleNames.Contains("medium"))
+        {
+            _sample = _sampleNames[0];
+        }
+
+        Restart();
+    }
+
+    // A shared link can open the view already running: /?view=run&autoplay=1 starts the same loop the play
+    // button starts. Tests do not use it — they call Step, which needs no wall clock and is what keeps
+    // the numbers reproducible.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender || _disposed) return;
+        if (!ShouldAutoplay(Navigation.Uri)) return;
+
+        Start();
+        StateHasChanged();
+    }
+
+    public static bool ShouldAutoplay(string uri)
+    {
+        return uri == null || !uri.Contains("autoplay=0", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string ClassIf(string name, bool condition) => condition ? name : string.Empty;
+
+    public void Step(int seconds)
+    {
+        for (var tick = 0; tick < seconds; tick++)
+        {
+            _run.Tick();
+        }
+
+        Index();
+    }
+
+    private void StepOnce() => Step(1);
+
+    private void StepTen() => Step(10);
+
+    private void Choose(string name)
+    {
+        _sample = name;
+        Restart();
+    }
+
+    private void Restart()
+    {
+        Stop();
+        _topology = Samples.Load(_sample);
+        _run = new StationRun(_topology, Flow(), new SeededRandomSource(_seed), Catalogue());
+        Index();
+    }
+
+    private TrafficFlow Flow()
+    {
+        IDistributionLaw law;
+
+        switch (_law)
+        {
+            case "determined2":
+                law = new DeterminedDistribution(TrafficFlow.MinParamForDeterminedFlow);
+                break;
+            case "determined5":
+                law = new DeterminedDistribution((TrafficFlow.MinParamForDeterminedFlow + TrafficFlow.MaxParamForDeterminedFlow) / 2);
+                break;
+            case "normal":
+                law = new NormalDistribution(3, 1, LawSource());
+                break;
+            case "exponential":
+                law = new ExponentialDistribution(0.5, LawSource());
+                break;
+            default:
+                law = new UniformDistribution(TrafficFlow.MinAaParamForUniformFlow, TrafficFlow.MaxAaParamForUniformFlow, LawSource());
+                break;
+        }
+
+        return new TrafficFlow(law, Chance);
+    }
+
+    private IRandomSource LawSource()
+    {
+        _lawSource = _lawSource ?? new SeededRandomSource(_seed);
+        _lawSource.Reseed(_seed);
+        return _lawSource;
+    }
+
+    private static List<FuelModel> Catalogue()
+    {
+        return new List<FuelModel>
+        {
+            new FuelModel(1, "АИ-92", 42.9),
+            new FuelModel(2, "АИ-95", 52.4),
+            new FuelModel(3, "ДТ", 55.1),
+        };
+    }
+
+    private void Index()
+    {
+        _byCell.Clear();
+
+        foreach (var vehicle in _run.Vehicles)
+        {
+            _byCell[Key(vehicle.Position.X, vehicle.Position.Y)] = vehicle;
+        }
+    }
+
+    private static long Key(int x, int y) => (long)y * 1000 + x;
+
+    private Vehicle VehicleAt(int col, int row)
+    {
+        return _byCell.TryGetValue(Key(col, row), out var vehicle) ? vehicle : null;
+    }
+
+    private static string VehicleIcon(Vehicle vehicle)
+    {
+        if (vehicle.Kind == VehicleKind.Tanker) return "tanker";
+        if (vehicle.Kind == VehicleKind.Collector) return "collector";
+        return vehicle.Kind == VehicleKind.Truck ? "truck" : "car";
+    }
+
+    private string ElementCode(int col, int row)
+    {
+        var element = _topology.GetElement(col, row);
+
+        if (element is Road) return "road";
+        if (element is ServiceArea) return "serviceArea";
+        if (element is Entry) return "entry";
+        if (element is Exit) return "exit";
+        if (element is FuelDispenser) return "fuelDispenser";
+        if (element is FuelTank) return "fuelTank";
+        if (element is CashCounter) return "cashCounter";
+        return "blank";
+    }
+
+    private string CellClass(int col, int row)
+    {
+        var classes = new List<string> { ElementCode(col, row) };
+        var vehicle = VehicleAt(col, row);
+        if (vehicle != null) classes.Add("occupied");
+        if (vehicle != null && vehicle.Stage == VehicleStage.Refuelling) classes.Add("pumping");
+        if (col == _topology.ServiceAreaBorderColIndex) classes.Add("border");
+
+        return string.Join(" ", classes);
+    }
+
+    private string CellTitle(int col, int row)
+    {
+        var text = col + "," + row + " " + ElementCode(col, row);
+        var vehicle = VehicleAt(col, row);
+
+        return vehicle == null ? text : text + " · " + VehicleIcon(vehicle) + " " + vehicle.TakenInLitres + "/" + vehicle.CapacityInLitres + " l";
+    }
+
+    private string HighwayTitle(int col)
+    {
+        var vehicle = VehicleAt(col, _topology.RowsCount);
+
+        return vehicle == null
+            ? col + ",highway road"
+            : col + ",highway " + VehicleIcon(vehicle) + " " + vehicle.Stage;
+    }
+
+    private string Position(FuelTank tank)
+    {
+        for (var y = 0; y < _topology.RowsCount; y++)
+        {
+            for (var x = 0; x < _topology.ColsCount; x++)
+            {
+                if (ReferenceEquals(_topology.GetElement(x, y), tank)) return x + "," + y;
+            }
+        }
+
+        return "outside the sample";
+    }
+
+    private int Cash() => _run.Counter == null ? 0 : _run.Counter.CashInRubles;
+
+    private IEnumerable<string> LastLines()
+    {
+        var lines = new List<string>(_run.Log);
+        lines.Reverse();
+
+        return lines.Take(10);
+    }
+
+    private void Toggle()
+    {
+        if (_running) Stop();
+        else Start();
+    }
+
+    private void Start()
+    {
+        if (_running || _disposed) return;
+
+        _running = true;
+        _cancel = new CancellationTokenSource();
+        _ = Loop(_cancel.Token);
+    }
+
+    private async Task Loop(CancellationToken token)
+    {
+        while (_running && !token.IsCancellationRequested && !_disposed)
+        {
+            var interval = Math.Max(40, 1000 / Math.Max(1, _ticksPerSecond));
+
+            try
+            {
+                await Task.Delay(interval, token);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+
+            if (!_running || _disposed) break;
+
+            try
+            {
+                await InvokeAsync(() =>
+                {
+                    Step(1);
+                    StateHasChanged();
+                });
+            }
+            catch (ObjectDisposedException)
+            {
+                break;
+            }
+        }
+    }
+
+    private void Stop()
+    {
+        _running = false;
+        if (_cancel == null) return;
+
+        _cancel.Cancel();
+        _cancel.Dispose();
+        _cancel = null;
+    }
+
+    private void OnLaw(ChangeEventArgs e)
+    {
+        _law = Text(e);
+        Restart();
+    }
+
+    private void OnChance(ChangeEventArgs e)
+    {
+        _chanceText = Text(e);
+        Restart();
+    }
+
+    private void OnSeed(ChangeEventArgs e)
+    {
+        if (int.TryParse(Text(e), NumberStyles.Integer, CultureInfo.InvariantCulture, out var seed)) _seed = seed;
+        Restart();
+    }
+
+    private void OnSpeed(ChangeEventArgs e)
+    {
+        _ticksPerSecond = int.Parse(Text(e), CultureInfo.InvariantCulture);
+    }
+
+    private static string Text(ChangeEventArgs e) => Convert.ToString(e.Value, CultureInfo.InvariantCulture);
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Stop();
+    }
+}

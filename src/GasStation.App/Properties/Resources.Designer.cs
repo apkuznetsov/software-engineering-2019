@@ -280,6 +280,16 @@ namespace GasStationMs.App.Properties {
         /// <summary>
         ///   Looks up a localized resource of type System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap CashCounterButton {
+            get {
+                object obj = ResourceManager.GetObject("CashCounterButton", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap FuelTankButton {
             get {
                 object obj = ResourceManager.GetObject("FuelTankButton", resourceCulture);

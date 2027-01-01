@@ -95,3 +95,33 @@ p.refused { color: var(--bad); margin: 0; }
 }
 #blazor-error-ui .reload { color: var(--bad); }
 #blazor-error-ui .dismiss { cursor: pointer; float: right; }
+
+table.grid td { position: relative; }
+table.grid .icon, table.grid .icon svg { display: block; width: 26px; height: 26px; }
+table.grid .vehicle { position: absolute; left: 1px; top: 9px; width: 24px; height: 16px; }
+table.grid .vehicle svg { width: 24px; height: 16px; }
+table.grid tr.highway td { border-top: 2px solid var(--road); }
+.legend .icon, .legend .icon svg { width: 20px; height: 20px; display: inline-block; vertical-align: middle; }
+.legend li { list-style: none; }
+.clock { color: var(--muted); font-variant-numeric: tabular-nums; }
+.stats { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; font-size: 13px; color: var(--muted); }
+.stats span { border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; background: #fff; }
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table td { padding: 4px 8px; border-bottom: 1px solid var(--line); color: var(--muted); }
+ul.log { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+.masthead nav a.on { color: var(--ink); font-weight: 600; }
+
+.tabs { display: flex; gap: 10px; margin: 18px 0 0; }
+.tabs a { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--muted); font-size: 13px; background: #fff; }
+.tabs a.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+table.grid td.pumping { outline: 2px solid #2f6fdd; outline-offset: -2px; animation: pumping 0.9s ease-in-out infinite; }
+table.grid td.pumping .vehicle { transform: translateY(-2px); }
+@keyframes pumping { 50% { filter: brightness(1.25); } }
+table.grid td.occupied { background-image: radial-gradient(circle at 50% 50%, rgba(28,31,36,0.10), transparent 70%); }
+
+.boot-title { margin: 60px 0 0; color: var(--ink); }
+.boot { max-width: 46ch; }
+.boot-bar { width: min(420px, 80vw); height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.boot-bar span { display: block; height: 100%; width: 38%; border-radius: 999px; background: var(--dispenser); animation: load 1.1s ease-in-out infinite; }
+@keyframes load { 0% { transform: translateX(-100%); } 100% { transform: translateX(320%); } }

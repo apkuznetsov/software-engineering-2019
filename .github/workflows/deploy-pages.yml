@@ -35,6 +35,9 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Install the browser toolchain
+        run: dotnet workload install wasm-tools
+
       - name: Publish the workshop
         run: dotnet publish src/GasStation.Demo -c Release -o demo-out
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using GasStation.Core.Geometry;
 using GasStation.Core.TemplateElements;
@@ -107,7 +107,7 @@ namespace GasStation.Core.Topology
             // route to talk about.
             if (!entry.HasValue || !exit.HasValue) return;
 
-            var reachable = ReachableFrom(topology, entry.Value);
+            var reachable = GridRoute.ReachableFrom(topology, entry.Value);
 
             if (!reachable[exit.Value.Y, exit.Value.X])
             {
@@ -116,7 +116,7 @@ namespace GasStation.Core.Topology
 
             foreach (var dispenser in FindAll(topology, element => element is FuelDispenser))
             {
-                if (!HasReachableNeighbour(topology, reachable, dispenser))
+                if (!GridRoute.HasReachableNeighbour(topology, reachable, dispenser))
                 {
                     problems.Add("ОШИБКА, некорректная топология: ТРК недостижима от въезда -- "
                                  + dispenser.X + "," + dispenser.Y);
@@ -124,65 +124,10 @@ namespace GasStation.Core.Topology
             }
 
             var counter = Find(topology, element => element is CashCounter);
-            if (counter.HasValue && !HasReachableNeighbour(topology, reachable, counter.Value))
+            if (counter.HasValue && !GridRoute.HasReachableNeighbour(topology, reachable, counter.Value))
             {
                 problems.Add("ОШИБКА, некорректная топология: касса недостижима от въезда");
             }
-        }
-
-        // Breadth-first walk over the drivable cells, four-way.
-        private static bool[,] ReachableFrom(Topology topology, Point2D start)
-        {
-            var reachable = new bool[topology.RowsCount, topology.ColsCount];
-            var waiting = new Queue<Point2D>();
-
-            reachable[start.Y, start.X] = true;
-            waiting.Enqueue(start);
-
-            while (waiting.Count > 0)
-            {
-                var here = waiting.Dequeue();
-
-                foreach (var next in Neighbours(topology, here))
-                {
-                    if (reachable[next.Y, next.X] || !IsDrivable(topology.GetElement(next))) continue;
-
-                    reachable[next.Y, next.X] = true;
-                    waiting.Enqueue(next);
-                }
-            }
-
-            return reachable;
-        }
-
-        private static bool HasReachableNeighbour(Topology topology, bool[,] reachable, Point2D at)
-        {
-            foreach (var next in Neighbours(topology, at))
-            {
-                if (reachable[next.Y, next.X]) return true;
-            }
-
-            return false;
-        }
-
-        private static IEnumerable<Point2D> Neighbours(Topology topology, Point2D at)
-        {
-            if (at.X > 0) yield return new Point2D(at.X - 1, at.Y);
-            if (at.X < topology.LastX) yield return new Point2D(at.X + 1, at.Y);
-            if (at.Y > 0) yield return new Point2D(at.X, at.Y - 1);
-            if (at.Y < topology.LastY) yield return new Point2D(at.X, at.Y + 1);
-        }
-
-        // A car moves over open ground: the roadway, the yard and the empty cells between them. Only
-        // the elements themselves (dispensers, tanks, the cash counter) stand in its way, and an
-        // element is served when a cell a car can reach lies next to it.
-        private static bool IsDrivable(IGasStationElement element)
-        {
-            return element == null
-                   || element is Road
-                   || element is Entry
-                   || element is Exit
-                   || element is ServiceArea;
         }
 
         private static Point2D? Find(Topology topology, Func<IGasStationElement, bool> what)

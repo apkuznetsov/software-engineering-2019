@@ -28,7 +28,6 @@ namespace GasStationMs.App.Constructor
         /// </summary>
         private void InitializeComponent()
         {
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Constructor));
             this.dgvField = new System.Windows.Forms.DataGridView();
             this.rbFuelDispenser = new System.Windows.Forms.RadioButton();
             this.rbFuelTank = new System.Windows.Forms.RadioButton();
@@ -116,7 +115,7 @@ namespace GasStationMs.App.Constructor
             this.rbCashCounter.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.rbCashCounter.Appearance = System.Windows.Forms.Appearance.Button;
             this.rbCashCounter.AutoSize = true;
-            this.rbCashCounter.Image = ((System.Drawing.Image)(resources.GetObject("rbCashCounter.Image")));
+            this.rbCashCounter.Image = global::GasStationMs.App.Properties.Resources.CashCounterButton;
             this.rbCashCounter.Location = new System.Drawing.Point(752, 27);
             this.rbCashCounter.Name = "rbCashCounter";
             this.rbCashCounter.Size = new System.Drawing.Size(36, 36);

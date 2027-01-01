@@ -5,6 +5,11 @@
     <RootNamespace>GasStation.Demo</RootNamespace>
     <IsPackable>false</IsPackable>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!--
+      The page formats every number with CultureInfo.InvariantCulture, so the ICU payload the SDK would
+      otherwise ship is dead weight: without it the download a visitor waits for is a third smaller.
+    -->
+    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
   <ItemGroup>

@@ -94,8 +94,10 @@ compiled to WebAssembly: paint a grid, read which rule refuses it, and draw the 
 produces. The four samples are embedded from `data/topologies`, so no second copy of any document
 exists in the tree. The project is built by the solution and published by
 [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) to the Pages site linked
-from the readme. It is a workshop over the rules, not the model: nothing is simulated in it, and the
-desktop interface is not part of it. The page itself is asserted by
+from the readme. It has two views of one document, because Pages has no fallback for routed addresses:
+`?view=layout` for the grid and `?view=run` for the second by second run over `StationRun`, and a page
+opened with `?view=run&autoplay=1` starts on its own. The desktop interface is not part of either. The
+pages themselves are asserted by
 [`tests/GasStation.Demo.Tests`](../tests/GasStation.Demo.Tests): bunit renders the component against
 the real domain assembly, so the embedded samples, the refusal messages and the seeded nine are gated
 by `dotnet test` rather than by a look.
