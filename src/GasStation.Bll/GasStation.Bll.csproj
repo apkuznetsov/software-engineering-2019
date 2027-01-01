@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>GasStation.Bll</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../GasStation.CommonLayer/GasStation.CommonLayer.csproj" />
+    <ProjectReference Include="../GasStation.Data/GasStation.Data.csproj" />
+  </ItemGroup>
+
+</Project>

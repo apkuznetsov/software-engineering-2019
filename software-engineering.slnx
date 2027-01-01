@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GasStation.App/GasStationMs.App.csproj" />
+    <Project Path="src/GasStation.Bll/GasStation.Bll.csproj" />
+    <Project Path="src/GasStation.Cli/GasStation.Cli.csproj" />
+    <Project Path="src/GasStation.CommonLayer/GasStation.CommonLayer.csproj" />
+    <Project Path="src/GasStation.Core/GasStation.Core.csproj" />
+    <Project Path="src/GasStation.Data/GasStation.Data.csproj" />
+    <Project Path="src/GasStation.Demo/GasStation.Demo.csproj" />
+  </Folder>
+  <Folder Name="/itsgis-plugin-2020/">
+    <Project Path="itsgis-plugin-2020/src/ItsGis.Geometry/ItsGis.Geometry.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GasStation.Demo.Tests/GasStation.Demo.Tests.csproj" />
+    <Project Path="tests/GasStation.Tests/GasStation.Tests.csproj" />
+    <Project Path="tests/ItsGis.Geometry.Tests/ItsGis.Geometry.Tests.csproj" />
+  </Folder>
+</Solution>

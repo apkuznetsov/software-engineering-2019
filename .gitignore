@@ -1,6 +1,12 @@
-03-gas-boiler-simulation-2021/colorDB/
-03-gas-boiler-simulation-2021/config/
-03-gas-boiler-simulation-2021/data/
-03-gas-boiler-simulation-2021/db/
-03-gas-boiler-simulation-2021/images/
-03-gas-boiler-simulation-2021/log/
+# Build output of every project in the solution.
+bin/
+obj/
+.vs/
+*.user
+
+# The SQLite file the application creates and fills on its own; appsettings.json points at
+# data/local/gas-station.db, and nothing in it belongs in the repository.
+data/local/
+*.db
+*.db-shm
+*.db-wal
