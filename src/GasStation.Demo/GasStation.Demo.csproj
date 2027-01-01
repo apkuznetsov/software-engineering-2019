@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>GasStation.Demo</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../GasStation.Core/GasStation.Core.csproj" />
+  </ItemGroup>
+
+  <!--
+    The four sample stations are the files the command line writes in data/topologies. They are
+    embedded rather than copied into wwwroot so that the tree keeps one copy of every document.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="../../data/topologies/*.json">
+      <LogicalName>sample.%(Filename).json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+</Project>

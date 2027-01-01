@@ -1,0 +1,419 @@
+@page "/"
+@using System.Collections.Generic
+@using System.Globalization
+@using System.IO
+@using System.Linq
+@using System.Reflection
+@using GasStation.Core.DistributionLaws
+@using GasStation.Core.Model
+@using GasStation.Core.Modeling
+@using GasStation.Core.TemplateElements
+@using GasStation.Core.Topology
+
+<PageTitle>Gas station topology workshop</PageTitle>
+
+<h1>Lay out a station, then ask the validator why it refuses one</h1>
+
+<p class="lede">
+    This page runs <code>GasStation.Core</code> in the browser: the grid, the elements, the bounds and
+    the correctness rules are the same objects the command line and the tests use. It is not the 2019
+    desktop interface, and nothing is simulated here — no car moves, no fuel is pumped. What is real is
+    the answer to one question: is this station a correct topology, and if not, which rule it breaks.
+</p>
+
+<section class="panel">
+    <h2>Samples from the repository</h2>
+    <div class="buttons">
+        @foreach (var name in _sampleNames)
+        {
+            <button data-role="sample" class="@ClassIf("on", _activeSample == name)" @onclick="() => LoadSample(name)">@name</button>
+        }
+    </div>
+    <p class="hint">
+        These are the four documents under <code>data/topologies</code>, embedded in the assembly. The
+        command line writes them with <code>emit-samples</code> and they come back byte for byte when
+        regenerated, so what you see here is what the tests load.
+    </p>
+</section>
+
+<section class="panel">
+    <h2>Brush and size</h2>
+    <div class="buttons">
+        @foreach (var brush in Codes)
+        {
+            <button data-role="brush" class="@ClassIf("on", _selected == brush)" @onclick="() => _selected = brush">@brush</button>
+        }
+    </div>
+    <div class="controls">
+        <label>columns
+            <select value="@_cols" @onchange="OnColumns">
+                @for (var n = Topology.MinColsCount; n <= Topology.MaxColsCount; n++)
+                {
+                    <option value="@n">@n</option>
+                }
+            </select>
+        </label>
+        <label>rows
+            <select value="@_rows" @onchange="OnRows">
+                @for (var n = Topology.MinRowsCount; n <= Topology.MaxRowsCount; n++)
+                {
+                    <option value="@n">@n</option>
+                }
+            </select>
+        </label>
+        <label>yard starts at
+            <select value="@_border" @onchange="OnBorder">
+                @for (var n = 1; n < _cols; n++)
+                {
+                    <option value="@n">@n</option>
+                }
+            </select>
+        </label>
+        <button data-role="clear" @onclick="NewGrid">start an empty grid</button>
+    </div>
+    <p class="hint">
+        Bounds come from <code>TopologyConstants.cs</code>: the grid is between
+        @Topology.MinColsCount and @Topology.MaxColsCount columns wide and between
+        @Topology.MinRowsCount and @Topology.MaxRowsCount rows high, a quarter of it is the yard, and a
+        correct station has one entry, one exit, one cash counter and one to six dispensers. Changing the
+        size starts a new grid; the bottom row stays road because that is where the validator looks for
+        the entry and the exit.
+    </p>
+</section>
+
+<section class="panel">
+    <h2>Station</h2>
+    <table data-role="grid" class="grid">
+        <tbody>
+            @for (var y = 0; y < _rows; y++)
+            {
+                var row = y;
+                <tr>
+                    @for (var x = 0; x < _cols; x++)
+                    {
+                        var col = x;
+                        <td data-role="cell" class="@CellClass(col, row)" title="@CellTitle(col, row)" @onclick="() => Place(col, row)"></td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+    <ul class="legend">
+        @foreach (var brush in Codes)
+        {
+            <li><span class="swatch @brush"></span>@brush</li>
+        }
+    </ul>
+    <p class="hint">Click a cell to paint it with the selected brush; pick <code>blank</code> to clear one.</p>
+</section>
+
+<section class="panel">
+    <h2>What the validator says</h2>
+    @if (_error != null)
+    {
+        <p class="refused">refused before the rules: @_error</p>
+    }
+    else if (_problems.Count == 0)
+    {
+        <p data-role="verdict" class="ok">topology is correct</p>
+    }
+    else
+    {
+        <ul data-role="problems" class="problems">
+            @foreach (var problem in _problems)
+            {
+                <li>@problem</li>
+            }
+        </ul>
+    }
+    @if (_counts != null)
+    {
+        <p data-role="counts" class="counts">
+            @string.Join(" · ", Codes.Select(code => code + " " + _counts[code]))
+        </p>
+    }
+    <p class="hint">
+        The messages are the ones the desktop constructor and the command line print, in the language the
+        code declares them in. One rule the 2019 specification asked for was not in the code back then:
+        reachability from the entry to a dispenser and on to the exit. It is in the validator now, and it
+        is the reason a station with a walled-in dispenser is refused.
+    </p>
+</section>
+
+<section class="panel">
+    <h2>One seeded source of randomness</h2>
+    <div class="controls">
+        <label>seed <input type="number" min="0" step="1" value="@_seed" @onchange="OnSeed" /></label>
+        <button data-role="draw" @onclick="Draw">draw nine values</button>
+    </div>
+    <p data-role="drawn" class="mono">@_drawn</p>
+    <p class="hint">
+        Three values from each of the three laws, taken in turns from a single source, exactly as the
+        command-line <code>selftest</code> does it. The same seed gives the same nine numbers in the
+        browser, in the command line and in the tests, because the laws hold a reference to one source.
+    </p>
+</section>
+
+@code {
+    private static readonly string[] Codes =
+    {
+        "blank", "road", "serviceArea", "entry", "exit", "fuelDispenser", "fuelTank", "cashCounter",
+    };
+
+    private static readonly string Prefix = "sample.";
+
+    private string[] _sampleNames = Array.Empty<string>();
+    private string _selected = "road";
+    private string _activeSample;
+    private IGasStationElement[,] _cells;
+    private int _cols = Topology.MinColsCount;
+    private int _rows = Topology.MinRowsCount;
+    private int _border = 4;
+    private IReadOnlyList<string> _problems = Array.Empty<string>();
+    private Dictionary<string, int> _counts;
+    private string _error;
+    private int _seed = 42;
+    private string _drawn = "no draw yet";
+
+    protected override void OnInitialized()
+    {
+        _sampleNames = SampleNames();
+        NewGrid();
+    }
+
+    private static string ClassIf(string name, bool condition) => condition ? name : string.Empty;
+
+    private static string[] SampleNames()
+    {
+        var names = new List<string>();
+        foreach (var full in typeof(Program).Assembly.GetManifestResourceNames())
+        {
+            if (full.StartsWith(Prefix, StringComparison.Ordinal) && full.EndsWith(".json", StringComparison.Ordinal))
+            {
+                names.Add(full.Substring(Prefix.Length, full.Length - Prefix.Length - ".json".Length));
+            }
+        }
+
+        names.Sort(StringComparer.Ordinal);
+        return names.ToArray();
+    }
+
+    private static IGasStationElement NewElement(string code)
+    {
+        switch (code)
+        {
+            case "road": return new Road();
+            case "serviceArea": return new ServiceArea();
+            case "entry": return new Entry();
+            case "exit": return new Exit();
+            case "fuelDispenser": return new FuelDispenser();
+            case "fuelTank": return new FuelTank();
+            case "cashCounter": return new CashCounter();
+            default: return null;
+        }
+    }
+
+    private static string CodeFor(IGasStationElement element)
+    {
+        if (element is Road) return "road";
+        if (element is ServiceArea) return "serviceArea";
+        if (element is Entry) return "entry";
+        if (element is Exit) return "exit";
+        if (element is FuelDispenser) return "fuelDispenser";
+        if (element is FuelTank) return "fuelTank";
+        if (element is CashCounter) return "cashCounter";
+        return "blank";
+    }
+
+    private static void CopyState(IGasStationElement source, IGasStationElement target)
+    {
+        if (source is FuelTank filled && target is FuelTank empty && filled.Fuel != null)
+        {
+            empty.Volume = filled.Volume;
+            empty.OccupiedVolume = filled.OccupiedVolume;
+            empty.Fuel = new FuelModel(filled.Fuel.Id, filled.Fuel.Name, filled.Fuel.Price);
+        }
+        else if (source is FuelDispenser feeding && target is FuelDispenser dispenser)
+        {
+            dispenser.FuelFeedRateInLitersPerMinute = feeding.FuelFeedRateInLitersPerMinute;
+        }
+        else if (source is CashCounter paid && target is CashCounter wallet)
+        {
+            wallet.CashInRubles = paid.CashInRubles;
+        }
+    }
+
+    private void LoadSample(string name)
+    {
+        var text = ReadResource(Prefix + name + ".json");
+        if (text == null)
+        {
+            _error = "the sample " + name + " is not in the assembly";
+            return;
+        }
+
+        var loaded = TopologySaverAndLoader.LoadFromJson(text, name + TopologySaverAndLoader.DotExt);
+
+        _cols = loaded.ColsCount;
+        _rows = loaded.RowsCount;
+        _border = loaded.ServiceAreaBorderColIndex;
+        _cells = new IGasStationElement[_rows, _cols];
+        for (var y = 0; y < _rows; y++)
+        {
+            for (var x = 0; x < _cols; x++)
+            {
+                var source = loaded.GetElement(x, y);
+                var target = NewElement(CodeFor(source));
+                CopyState(source, target);
+                _cells[y, x] = target;
+            }
+        }
+
+        _activeSample = name;
+        Rebuild();
+    }
+
+    private static string ReadResource(string name)
+    {
+        var stream = typeof(Program).Assembly.GetManifestResourceStream(name);
+        if (stream == null)
+        {
+            return null;
+        }
+
+        using (stream)
+        using (var reader = new StreamReader(stream))
+        {
+            return reader.ReadToEnd();
+        }
+    }
+
+    private void NewGrid()
+    {
+        _cells = new IGasStationElement[_rows, _cols];
+        for (var y = 0; y < _rows; y++)
+        {
+            for (var x = 0; x < _cols; x++)
+            {
+                _cells[y, x] = y == _rows - 1 ? new Road() : null;
+            }
+        }
+
+        if (_border >= _cols)
+        {
+            _border = _cols - 1;
+        }
+
+        _activeSample = null;
+        Rebuild();
+    }
+
+    private void Place(int col, int row)
+    {
+        _cells[row, col] = NewElement(_selected);
+        _activeSample = null;
+        Rebuild();
+    }
+
+    private void Rebuild()
+    {
+        try
+        {
+            var topology = new Topology(_cells, _border);
+            _problems = TopologyValidator.Check(topology);
+            _counts = TopologyValidator.Count(topology);
+            _error = null;
+        }
+        catch (Exception failure)
+        {
+            _problems = Array.Empty<string>();
+            _counts = null;
+            _error = failure.GetType().Name;
+        }
+    }
+
+    private void OnColumns(ChangeEventArgs eventArgs)
+    {
+        _cols = int.Parse(Text(eventArgs), CultureInfo.InvariantCulture);
+        NewGrid();
+    }
+
+    private void OnRows(ChangeEventArgs eventArgs)
+    {
+        _rows = int.Parse(Text(eventArgs), CultureInfo.InvariantCulture);
+        NewGrid();
+    }
+
+    private void OnBorder(ChangeEventArgs eventArgs)
+    {
+        _border = int.Parse(Text(eventArgs), CultureInfo.InvariantCulture);
+        Rebuild();
+    }
+
+    private void OnSeed(ChangeEventArgs eventArgs)
+    {
+        var text = Text(eventArgs);
+        if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seed))
+        {
+            _seed = seed;
+        }
+    }
+
+    private static string Text(ChangeEventArgs eventArgs) => Convert.ToString(eventArgs.Value, CultureInfo.InvariantCulture);
+
+    private void Draw()
+    {
+        _drawn = string.Join(
+            " ",
+            DrawSequence(_seed).Select(value => value.ToString("0.000000", CultureInfo.InvariantCulture)));
+    }
+
+    // Kept identical to the command-line selftest: three values from each law, taken in turns from one
+    // source. A seed here has to bring back the numbers that scripts/smoke.sh prints.
+    private static List<double> DrawSequence(int seed)
+    {
+        var source = new SeededRandomSource(seed);
+        var uniform = new UniformDistribution(0, 1, source);
+        var normal = new NormalDistribution(100, 10, source);
+        var exponential = new ExponentialDistribution(0.5, source);
+
+        var values = new List<double>();
+        for (var i = 0; i < 3; i++)
+        {
+            values.Add(uniform.GetRandNumber());
+            values.Add(normal.GetRandNumber());
+            values.Add(exponential.GetRandNumber());
+        }
+
+        return values;
+    }
+
+    private string CellClass(int col, int row)
+    {
+        var classes = new List<string> { CodeFor(_cells[row, col]) };
+        if (col == _border)
+        {
+            classes.Add("border");
+        }
+
+        return string.Join(" ", classes);
+    }
+
+    private string CellTitle(int col, int row)
+    {
+        var element = _cells[row, col];
+        switch (element)
+        {
+            case FuelTank tank when tank.Fuel != null:
+                return col + "," + row + " fuelTank " + tank.Fuel.Name + ", " +
+                       tank.OccupiedVolume + " of " + tank.Volume + " litres";
+            case FuelDispenser dispenser:
+                return col + "," + row + " fuelDispenser, " +
+                       dispenser.FuelFeedRateInLitersPerMinute + " litres per minute";
+            case CashCounter counter:
+                return col + "," + row + " cashCounter, " + counter.CashInRubles + " roubles";
+            default:
+                return col + "," + row + " " + CodeFor(element);
+        }
+    }
+}

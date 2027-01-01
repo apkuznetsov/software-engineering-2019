@@ -1,0 +1,163 @@
+{
+  "format": 1,
+  "cols": 12,
+  "rows": 8,
+  "serviceAreaBorderColIndex": 4,
+  "cells": [
+    [
+      "serviceArea",
+      "serviceArea",
+      "serviceArea",
+      "serviceArea",
+      "blank",
+      "fuelDispenser",
+      "fuelTank",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank"
+    ],
+    [
+      "serviceArea",
+      "serviceArea",
+      "serviceArea",
+      "serviceArea",
+      "blank",
+      "fuelDispenser",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank"
+    ],
+    [
+      "serviceArea",
+      "serviceArea",
+      "serviceArea",
+      "serviceArea",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank"
+    ],
+    [
+      "serviceArea",
+      "serviceArea",
+      "serviceArea",
+      "serviceArea",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank"
+    ],
+    [
+      "serviceArea",
+      "serviceArea",
+      "serviceArea",
+      "serviceArea",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank"
+    ],
+    [
+      "serviceArea",
+      "serviceArea",
+      "serviceArea",
+      "serviceArea",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank",
+      "blank"
+    ],
+    [
+      "serviceArea",
+      "serviceArea",
+      "serviceArea",
+      "serviceArea",
+      "blank",
+      "blank",
+      "fuelTank",
+      "blank",
+      "blank",
+      "blank",
+      "cashCounter",
+      "blank"
+    ],
+    [
+      "road",
+      "exit",
+      "road",
+      "entry",
+      "road",
+      "road",
+      "road",
+      "road",
+      "road",
+      "road",
+      "road",
+      "road"
+    ]
+  ],
+  "tanks": [
+    {
+      "col": 6,
+      "row": 0,
+      "volume": 10000,
+      "occupiedVolume": 10000,
+      "fuel": {
+        "id": 1,
+        "name": "\u0410\u0418-92",
+        "price": 42.9
+      }
+    },
+    {
+      "col": 6,
+      "row": 6,
+      "volume": 40000,
+      "occupiedVolume": 20000,
+      "fuel": {
+        "id": 2,
+        "name": "\u0410\u0418-95",
+        "price": 52.4
+      }
+    }
+  ],
+  "dispensers": [
+    {
+      "col": 5,
+      "row": 0,
+      "feedRate": 60
+    },
+    {
+      "col": 5,
+      "row": 1,
+      "feedRate": 60
+    }
+  ],
+  "cashCounters": [
+    {
+      "col": 10,
+      "row": 6,
+      "cashInRubles": 0
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+name: build
+
+on:
+  push:
+    branches: [main, refactoring]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore software-engineering.slnx
+
+      - name: Build
+        run: dotnet build software-engineering.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test software-engineering.slnx -c Release --no-build --nologo
+
+      - name: Repository checks
+        run: python3 scripts/static-checks.py --stage strict
+
+      - name: Documented paths exist
+        run: python3 scripts/check-doc-links.py
