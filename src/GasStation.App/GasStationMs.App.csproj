@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>GasStationMs.App</AssemblyName>
+    <RootNamespace>GasStationMs.App</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- CA1416 only, and it stays: this application is Windows-targeted by construction (WinForms),
+         it never claims cross-platform reachability, so per-call platform diagnostics add no signal.
+         CS0618 and SYSLIB0051 were silenced while DB/ (System.Data.SqlClient and the generated typed
+         DataSet) was still in the project; that code is gone, so the block is lifted with it. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../GasStation.Core/GasStation.Core.csproj" />
+    <ProjectReference Include="../GasStation.Bll/GasStation.Bll.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Resources.Extensions" Version="10.0.16" />
+    <PackageReference Include="SimpleInjector" Version="5.7.0" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,49 @@
+name: pages
+
+# Publishes the browser workshop to GitHub Pages. The site itself is created once by the repository
+# owner (build_type=workflow); this workflow only publishes into it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/GasStation.Demo/**'
+      - 'src/GasStation.Core/**'
+      - 'data/topologies/**'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Publish the workshop
+        run: dotnet publish src/GasStation.Demo -c Release -o demo-out
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: demo-out/wwwroot
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

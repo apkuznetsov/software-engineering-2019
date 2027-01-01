@@ -1,0 +1,13 @@
+* text=auto
+*.cs text
+*.csproj text
+*.props text
+*.resx text
+*.slnx text
+*.md text
+*.png binary
+*.ico binary
+*.pnl binary
+*.tplg binary
+*.gif binary
+*.pdf binary
